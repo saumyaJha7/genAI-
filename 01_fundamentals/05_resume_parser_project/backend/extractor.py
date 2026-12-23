@@ -1,3 +1,5 @@
+from typing import Literal
+
 from llm import MODEL, client
 from schemas import Details
 
@@ -21,11 +23,20 @@ experience.
 """
 
 
-def extract_details(text: str) -> Details:
+def extract_details(
+    text: str, expected_type: Literal["resume", "jd"] | None = None
+) -> Details:
+    schema = Details.model_json_schema()
+    prompt = SYSTEM_PROMPT
+    if expected_type is not None:
+        # The endpoint already knows the role of each multipart field.
+        schema["properties"]["type"]["enum"] = [expected_type]
+        prompt += f"\nThe document type is already known: {expected_type}. Use that type."
+
     response = client.chat.completions.create(
         model=MODEL,
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": prompt},
             {"role": "user", "content": text},
         ],
         response_format={
@@ -33,14 +44,17 @@ def extract_details(text: str) -> Details:
             "json_schema": {
                 "name": "details",
                 "strict": True,
-                "schema": Details.model_json_schema(),
+                "schema": schema,
             },
         },
     )
     content = response.choices[0].message.content
     if not content:
         raise ValueError("Groq returned no document details.")
-    return Details.model_validate_json(content)
+    details = Details.model_validate_json(content)
+    if expected_type is not None and details.type != expected_type:
+        raise ValueError("Unexpected document type.")
+    return details
 
 
 if __name__ == "__main__":

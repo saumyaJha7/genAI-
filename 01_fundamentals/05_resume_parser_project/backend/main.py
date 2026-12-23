@@ -36,12 +36,15 @@ async def match_resume(
         raise HTTPException(422, "The PDF contains no extractable text.")
 
     try:
-        resume_details = await run_in_threadpool(extract_details, resume_text)
-        jd_details = await run_in_threadpool(extract_details, jd)
+        stage = "resume extraction"
+        resume_details = await run_in_threadpool(extract_details, resume_text, "resume")
+        stage = "job description extraction"
+        jd_details = await run_in_threadpool(extract_details, jd, "jd")
+        stage = "scoring"
         score = await run_in_threadpool(calculate_score, resume_details, jd_details)
     except GroqError:
         raise HTTPException(502, "The matching service failed. Please try again.") from None
     except ValueError:
-        raise HTTPException(502, "The model returned invalid data. Please try again.") from None
+        raise HTTPException(502, f"The model returned invalid data during {stage}. Please try again.") from None
 
     return {"score": score}
