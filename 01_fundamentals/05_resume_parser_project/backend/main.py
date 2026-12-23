@@ -1,19 +1,47 @@
-from fastapi import FastAPI, UploadFile, File, Form
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from groq import GroqError
+
+from extractor import extract_details
 from parser import parse_pdf
+from schemas import MatchScore
+from scorer import calculate_score
 
 app = FastAPI()
 
 
-@app.post("/match")
+@app.post("/match", response_model=MatchScore)
 async def match_resume(
     pdf: UploadFile = File(...),
     jd: str = Form(...)
 ):
+    jd = jd.strip()
+    if not jd:
+        raise HTTPException(422, "Enter a job description.")
+    if pdf.content_type != "application/pdf":
+        raise HTTPException(415, "Upload a PDF file.")
+
     pdf_bytes = await pdf.read()
+    if not pdf_bytes:
+        raise HTTPException(400, "The uploaded file is empty.")
+    if not pdf_bytes.startswith(b"%PDF-"):
+        raise HTTPException(400, "The file is not a valid PDF.")
 
-    resume_text = parse_pdf(pdf_bytes)
+    try:
+        resume_text = await run_in_threadpool(parse_pdf, pdf_bytes)
+    except Exception:
+        raise HTTPException(400, "Cannot read this PDF. Check for corruption or password protection.") from None
 
-    return {
-        "resume_text": resume_text,
-        "jd": jd
-    }
+    if not resume_text.strip():
+        raise HTTPException(422, "The PDF contains no extractable text.")
+
+    try:
+        resume_details = await run_in_threadpool(extract_details, resume_text)
+        jd_details = await run_in_threadpool(extract_details, jd)
+        score = await run_in_threadpool(calculate_score, resume_details, jd_details)
+    except GroqError:
+        raise HTTPException(502, "The matching service failed. Please try again.") from None
+    except ValueError:
+        raise HTTPException(502, "The model returned invalid data. Please try again.") from None
+
+    return {"score": score}
