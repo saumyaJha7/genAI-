@@ -1,5 +1,8 @@
+import logging
+
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.cors import CORSMiddleware
 from groq import GroqError
 
 from extractor import extract_details
@@ -7,7 +10,17 @@ from parser import parse_pdf
 from schemas import MatchScore
 from scorer import calculate_score
 
+# Parser diagnostics can include fragments of malformed uploaded documents.
+pdf_logger = logging.getLogger("pypdf")
+pdf_logger.addHandler(logging.NullHandler())
+pdf_logger.propagate = False
+
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5500", "http://127.0.0.1:5500"],
+    allow_methods=["POST"],
+)
 
 
 @app.post("/match", response_model=MatchScore)
@@ -30,7 +43,9 @@ async def match_resume(
     try:
         resume_text = await run_in_threadpool(parse_pdf, pdf_bytes)
     except Exception:
-        raise HTTPException(400, "Cannot read this PDF. Check for corruption or password protection.") from None
+        raise HTTPException(
+            400, "Cannot read this PDF. Check for corruption or password protection."
+        ) from None
 
     if not resume_text.strip():
         raise HTTPException(422, "The PDF contains no extractable text.")
@@ -45,6 +60,8 @@ async def match_resume(
     except GroqError:
         raise HTTPException(502, "The matching service failed. Please try again.") from None
     except ValueError:
-        raise HTTPException(502, f"The model returned invalid data during {stage}. Please try again.") from None
+        raise HTTPException(
+            502, f"The model returned invalid data during {stage}. Please try again."
+        ) from None
 
     return {"score": score}

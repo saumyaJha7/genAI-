@@ -82,10 +82,34 @@ function setLoading(loading) {
   analyzeButton.textContent = loading ? "Analyzing…" : "Analyze Resume";
 }
 
-// Mock only. Replace this body with POST /match when the backend is ready.
 async function analyzeResume(pdfFile, jobDescription) {
-  await new Promise(resolve => setTimeout(resolve, 1200));
-  return { score: 85 };
+  if (location.protocol === "file:") {
+    throw new Error("Open http://localhost:5500 in your browser instead of opening the HTML file directly.");
+  }
+
+  const formData = new FormData();
+  // Some browsers leave the MIME type empty even for a .pdf file.
+  const pdf = pdfFile.type ? pdfFile : pdfFile.slice(0, pdfFile.size, "application/pdf");
+  formData.append("pdf", pdf, pdfFile.name);
+  formData.append("jd", jobDescription);
+
+  let response;
+  try {
+    response = await fetch("http://127.0.0.1:8000/match", {
+      method: "POST",
+      body: formData
+    });
+  } catch {
+    throw new Error("Connection failed. Open http://localhost:5500 and check that FastAPI is running on port 8000.");
+  }
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(typeof data?.detail === "string"
+      ? data.detail
+      : "Unable to analyze your resume. Please try again.");
+  }
+  return data;
 }
 
 document.querySelector("form").addEventListener("submit", async event => {
@@ -109,8 +133,8 @@ document.querySelector("form").addEventListener("submit", async event => {
     state.score = score;
     scoreDisplay.textContent = score + "%";
     showStep(3);
-  } catch {
-    jobError.textContent = "Unable to analyze your resume. Please try again.";
+  } catch (error) {
+    jobError.textContent = error.message;
   } finally {
     setLoading(false);
   }
