@@ -1,0 +1,156 @@
+:root {
+  --blue: #245fde;
+  --ink: #17243d;
+  --muted: #596982;
+  --line: #dce3ee;
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #f5f8fd;
+  color: var(--ink);
+  font: 16px/1.5 "Segoe UI", Arial, sans-serif;
+}
+main {
+  width: min(640px, 92%);
+  margin: auto;
+  padding: clamp(32px, 8vh, 90px) 0 32px;
+}
+header, #result { text-align: center; }
+h1, h2, p { margin: 0; }
+h1, footer, li, button, .actions, .browse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+h1 { font-size: clamp(26px, 6vw, 36px); letter-spacing: -.04em; }
+h1 svg { color: var(--blue); }
+h2 { font-size: 24px; letter-spacing: -.025em; outline: none; }
+p { color: var(--muted); margin-top: 5px; overflow-wrap: anywhere; }
+ol {
+  display: flex;
+  align-items: center;
+  margin: 34px auto 26px;
+  padding: 0;
+  width: 94%;
+}
+li { color: var(--muted); font-size: 14px; font-weight: 600; }
+li + li { flex: 1; }
+li + li::before {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #cdd7e6;
+  margin: 0 6px 0 16px;
+}
+li span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #e6ecf5;
+}
+li[aria-current], li.done { color: var(--blue); }
+li[aria-current] span, li.done span { background: var(--blue); color: white; }
+section {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: clamp(20px, 5vw, 36px);
+  box-shadow: 0 8px 28px #20385f0a, 0 2px 5px #20385f05;
+  animation: appear .18s ease-out;
+}
+@keyframes appear { from { opacity: .5; } }
+#drop-zone {
+  margin-top: 24px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  border: 2px dashed #aec6f2;
+  border-radius: var(--radius);
+  background: #f7faff;
+  padding: 28px 12px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+#drop-zone:hover, #drop-zone.dragging {
+  background: #eff5ff;
+  border-color: var(--blue);
+}
+input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+strong { margin: 12px 0 3px; overflow-wrap: anywhere; max-width: 100%; }
+small, footer { font-size: 14px; color: var(--muted); }
+button, .browse {
+  background: var(--blue);
+  border: 1px solid transparent;
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 10px;
+  min-height: 50px;
+  width: 100%;
+  cursor: pointer;
+  transition: background .15s;
+}
+section > button, .actions, form { margin-top: 24px; }
+button:hover:enabled { background: #184dbd; }
+button:disabled { background: #91afea; cursor: not-allowed; }
+.browse, #back {
+  background: white;
+  border-color: #aac3f4;
+  color: var(--blue);
+  width: auto;
+  padding: 0 22px;
+}
+.browse { margin-top: 18px; min-height: 40px; font-size: 14px; }
+.browse:hover, #back:hover:enabled { background: #e4eeff; }
+#back:disabled { color: var(--muted); }
+button:focus-visible, #drop-zone:focus-within, textarea:focus {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+form label { font-weight: 600; }
+textarea {
+  display: block;
+  margin-top: 8px;
+  width: 100%;
+  padding: 14px;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+  border: 1px solid #bcc9dc;
+  border-radius: var(--radius);
+}
+[role=alert]:empty { margin: 0; }
+[role=alert] { color: #ae2539; font-size: 14px; }
+#score {
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 160px;
+  margin: 24px auto;
+  border: 8px solid #dce9ff;
+  border-radius: 50%;
+  color: var(--blue);
+  font-size: 48px;
+  font-weight: 700;
+}
+footer { margin-top: 22px; gap: 7px; }
+@media (max-width: 600px) {
+  ol { width: 100%; margin: 24px auto 20px; align-items: stretch; }
+  li, li + li { flex: 1; flex-direction: column; gap: 6px; font-size: 12px; position: relative; text-align: center; justify-content: flex-start; }
+  li + li::before { position: absolute; width: calc(100% - 46px); top: 15px; right: calc(50% + 23px); margin: 0; }
+  h2 { font-size: 21px; }
+  header p, section p { font-size: 15px; }
+  #drop-zone { padding: 20px 10px; }
+  #back { padding: 0 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none; transition: none; }
+}
