@@ -1,0 +1,23 @@
+[project]
+name = "05-ai-portfolio-project"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Saumya Jha", email = "jhasaumya554@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "groq>=1.7.0",
+    "python-dotenv>=1.2.4",
+]
+
+[project.scripts]
+05-ai-portfolio-project = "_05_ai_portfolio_project:main"
+
+[tool.uv.build-backend]
+module-name = "_05_ai_portfolio_project"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
